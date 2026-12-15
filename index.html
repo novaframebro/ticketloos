@@ -382,7 +382,12 @@ function draw() {
 
 addEventListener("keydown", e => {
   if (e.key !== " ") return;
-  if (state.screen === "intro" || state.screen === "gameover" || state.screen === "victory") newRun();
+  if (state.screen === "intro") {
+    loadLevel(0);
+  } else if (state.screen === "gameover" || state.screen === "victory") {
+    newRun();
+    loadLevel(0);
+  }
 });
 
 newRun();
