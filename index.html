@@ -9,7 +9,9 @@
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-    background: #0f1117; color: #e8e8ef; font-family: system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 50% 20%, #252b3b 0, #171a25 42%, #090b10 100%);
+    color: #e8e8ef; font-family: system-ui, sans-serif;
   }
   #wrap { text-align: center; }
   h1 { font-size: 1.4rem; margin: 0 0 4px; letter-spacing: 2px; }
@@ -398,9 +400,15 @@ function drawInspector(ins) {
   ctx.translate(ins.x, ins.y + bob);
 
   const coneGradient = ctx.createRadialGradient(0, 0, 8, 0, 0, CONE_LENGTH);
-  coneGradient.addColorStop(0, "rgba(255, 215, 120, .38)");
-  coneGradient.addColorStop(.55, "rgba(255, 190, 70, .18)");
-  coneGradient.addColorStop(1, "rgba(255, 190, 70, 0)");
+  if (ins.mode === "investigate" || ins.mode === "search") {
+    coneGradient.addColorStop(0, "rgba(255, 105, 105, .48)");
+    coneGradient.addColorStop(.55, "rgba(235, 70, 70, .24)");
+    coneGradient.addColorStop(1, "rgba(235, 70, 70, 0)");
+  } else {
+    coneGradient.addColorStop(0, "rgba(255, 215, 120, .38)");
+    coneGradient.addColorStop(.55, "rgba(255, 190, 70, .18)");
+    coneGradient.addColorStop(1, "rgba(255, 190, 70, 0)");
+  }
   ctx.fillStyle = coneGradient;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -439,34 +447,92 @@ function drawInspector(ins) {
 
 function drawEnvironment(index) {
   if (index === 0) {
-    ctx.fillStyle = "#9aa0a8";
+    const floor = ctx.createLinearGradient(0, 0, 0, H);
+    floor.addColorStop(0, "#b7bdc3");
+    floor.addColorStop(1, "#7f8790");
+    ctx.fillStyle = floor;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#bfc3c7";
-    for (let y = 25; y < H; y += 50) ctx.fillRect(0, y, W, 2);
-    ctx.fillStyle = "#6e747c";
-    for (let x = 20; x < W; x += 100) {
-      ctx.fillRect(x, 0, 3, H);
-      ctx.fillRect(x + 4, 0, 1, H);
+    ctx.fillStyle = "#303a44";
+    ctx.fillRect(0, 0, W, 34);
+    ctx.fillStyle = "#4fd1c5";
+    ctx.fillRect(18, 10, 56, 5);
+    ctx.fillStyle = "#d7dbe0";
+    ctx.font = "bold 10px system-ui";
+    ctx.fillText("REGIOBUS 418", 82, 16);
+    ctx.fillStyle = "rgba(255, 255, 255, .32)";
+    ctx.fillRect(0, 34, W, 3);
+    ctx.fillStyle = "rgba(31, 38, 44, .28)";
+    for (let y = 65; y < H; y += 34) ctx.fillRect(0, y, W, 1);
+    ctx.fillStyle = "#8c3f36";
+    for (const x of [35, 285, 430, 670]) {
+      ctx.fillRect(x, 70, 70, 24);
+      ctx.fillStyle = "#ad5949";
+      ctx.fillRect(x + 4, 74, 62, 5);
+      ctx.fillStyle = "#8c3f36";
     }
   } else if (index === 1) {
-    ctx.fillStyle = "#aeb6b5";
+    const floor = ctx.createLinearGradient(0, 0, W, H);
+    floor.addColorStop(0, "#cbd1cf");
+    floor.addColorStop(.5, "#9da7a5");
+    floor.addColorStop(1, "#7f8988");
+    ctx.fillStyle = floor;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#d3d8d5";
-    ctx.fillRect(0, 0, W, 55);
-    ctx.fillStyle = "#777e7d";
-    ctx.fillRect(0, 55, W, 8);
+    ctx.fillStyle = "#38444d";
+    ctx.fillRect(0, 0, W, 48);
+    ctx.fillStyle = "#f0c75e";
+    ctx.fillRect(20, 14, 8, 20);
+    ctx.fillStyle = "#e9edf0";
+    ctx.font = "bold 13px system-ui";
+    ctx.fillText("PERRON 3  —  08:04", 38, 29);
+    ctx.fillStyle = "#687572";
+    ctx.fillRect(0, 48, W, 7);
+    ctx.fillStyle = "#dfe4e1";
+    for (let x = 0; x < W; x += 80) ctx.fillRect(x, 55, 38, 74);
     ctx.fillStyle = "#d7a23a";
     for (let x = 0; x < W; x += 38) ctx.fillRect(x, 466, 22, 5);
+    ctx.fillStyle = "#4d5a57";
+    ctx.fillRect(0, 484, W, 16);
   } else {
-    ctx.fillStyle = "#d8dde2";
+    const floor = ctx.createLinearGradient(0, 0, W, H);
+    floor.addColorStop(0, "#eef1f3");
+    floor.addColorStop(.55, "#bac4ca");
+    floor.addColorStop(1, "#89959d");
+    ctx.fillStyle = floor;
     ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#eff2f4";
-    ctx.fillRect(0, 0, W, 58);
-    ctx.fillStyle = "#b8c1c8";
-    ctx.fillRect(0, 58, W, 6);
+    ctx.fillStyle = "#263746";
+    ctx.fillRect(0, 0, W, 52);
+    ctx.fillStyle = "#56b4d8";
+    ctx.fillRect(18, 12, 48, 25);
+    ctx.fillStyle = "#eef3f6";
+    ctx.font = "bold 14px system-ui";
+    ctx.fillText("GATE B7  ·  BOARDING", 78, 30);
+    ctx.fillStyle = "#d4d9dc";
+    for (let x = 25; x < W; x += 90) {
+      ctx.fillRect(x, 75, 50, 4);
+      ctx.fillRect(x + 6, 79, 38, 12);
+      ctx.fillStyle = "#9aa6ad";
+      ctx.fillRect(x + 10, 91, 4, 28);
+      ctx.fillRect(x + 36, 91, 4, 28);
+      ctx.fillStyle = "#d4d9dc";
+    }
     ctx.fillStyle = "#9ca8b1";
     ctx.fillRect(0, H - 16, W, 16);
   }
+  drawAmbientDetails();
+}
+
+function drawAmbientDetails() {
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 255, 255, .035)";
+  for (let y = 0; y < H; y += 12) {
+    for (let x = (y % 24); x < W; x += 24) ctx.fillRect(x, y, 1, 1);
+  }
+  const shade = ctx.createRadialGradient(W / 2, H / 2, 170, W / 2, H / 2, 520);
+  shade.addColorStop(0, "rgba(0, 0, 0, 0)");
+  shade.addColorStop(1, "rgba(6, 10, 16, .34)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
 }
 
 function drawWalls(walls) {
@@ -476,8 +542,20 @@ function drawWalls(walls) {
     ctx.fillRect(w.x + 5, w.y + 6, w.w, w.h);
     ctx.fillStyle = indexColor(w);
     ctx.fillRect(w.x, w.y, w.w, w.h);
-    ctx.fillStyle = "rgba(255, 255, 255, .18)";
-    ctx.fillRect(w.x, w.y, w.w, 4);
+    ctx.fillStyle = "rgba(255, 255, 255, .22)";
+    ctx.fillRect(w.x, w.y, w.w, Math.min(w.h, 5));
+    ctx.fillStyle = "rgba(10, 18, 24, .22)";
+    ctx.fillRect(w.x + w.w - 5, w.y, 5, w.h);
+    ctx.fillRect(w.x, w.y + w.h - 5, w.w, 5);
+    ctx.strokeStyle = "rgba(235, 243, 246, .12)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(w.x + 3.5, w.y + 3.5, w.w - 7, w.h - 7);
+    ctx.fillStyle = "rgba(230, 238, 242, .12)";
+    if (w.w > w.h) {
+      for (let x = w.x + 10; x < w.x + w.w; x += 22) ctx.fillRect(x, w.y + 8, 3, w.h - 16);
+    } else {
+      for (let y = w.y + 10; y < w.y + w.h; y += 22) ctx.fillRect(w.x + 8, y, w.w - 16, 3);
+    }
     ctx.restore();
   }
 }
