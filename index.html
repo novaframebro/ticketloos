@@ -29,7 +29,7 @@
   <h1>TICKETLOOS</h1>
   <div id="subtitle">Bus &rarr; Trein &rarr; Vliegtuig &mdash; kom aan boord zonder kaartje</div>
   <canvas id="game" width="800" height="500"></canvas>
-  <div id="hint">Pijltjes / WASD om te bewegen &mdash; blijf uit de lichtkegels en haal de deur v&oacute;&oacute;r het voertuig vertrekt</div>
+  <div id="hint">Pijltjes / WASD bewegen &mdash; Shift/C bukken &mdash; blijf uit lichtkegels en haal de deur v&oacute;&oacute;r het voertuig vertrekt</div>
 </div>
 <script>
 "use strict";
@@ -39,12 +39,13 @@ const ctx = canvas.getContext("2d");
 const W = canvas.width, H = canvas.height;
 
 const PLAYER_SPEED = 3.2;
+const CROUCH_SPEED = 1.55;
 const CONE_LENGTH = 150;
 const CONE_HALF_ANGLE = Math.PI / 7;
 const MAX_LIVES = 3;
 
 const keys = {};
-addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault(); });
+addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if (["arrowup","arrowdown","arrowleft","arrowright"," ","c","shift"].includes(e.key.toLowerCase())) e.preventDefault(); });
 addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
 const levels = [
@@ -126,7 +127,7 @@ function loadLevel(index) {
   state.level = {
     def,
     timeLeft: def.timer,
-    player: { x: def.playerStart.x, y: def.playerStart.y, w: 18, h: 18 },
+    player: { x: def.playerStart.x, y: def.playerStart.y, w: 18, h: 18, crouching: false, facing: -Math.PI / 2 },
     inspectors: def.inspectors.map(cfg => ({
       cfg,
       node: 0,
@@ -135,6 +136,11 @@ function loadLevel(index) {
       y: cfg.path[0].y,
       angle: 0,
       step: 0,
+      mode: "patrol",
+      searchTimer: 0,
+      searchTarget: null,
+      scanAngle: 0,
+      suspicion: 0,
     })),
     caught: false,
     won: false,
@@ -144,20 +150,128 @@ function loadLevel(index) {
 
 function updateInspectors(dt) {
   for (const ins of state.level.inspectors) {
-    const path = ins.cfg.path;
-    const target = path[(ins.node + 1) % path.length];
-    const dx = target.x - ins.x, dy = target.y - ins.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist < 2) {
-      ins.node = (ins.node + 1) % path.length;
-      ins.t = 0;
-    } else {
-      ins.x += (dx / dist) * ins.cfg.speed;
-      ins.y += (dy / dist) * ins.cfg.speed;
-      ins.angle = Math.atan2(dy, dx);
-    }
     ins.step += dt;
+    const p = state.level.player;
+    const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
+    const pdx = pcx - ins.x, pdy = pcy - ins.y;
+    const playerDistance = Math.hypot(pdx, pdy);
+    const playerVisible = lineOfSight(ins.x, ins.y, pcx, pcy)
+      && (p.crouching ? playerDistance < 22 : playerDistance < CONE_LENGTH);
+
+    let inCone = false;
+    if (playerVisible && !p.crouching) {
+      let diff = Math.atan2(pdy, pdx) - ins.angle;
+      while (diff > Math.PI) diff -= 2 * Math.PI;
+      while (diff < -Math.PI) diff += 2 * Math.PI;
+      inCone = playerDistance < CONE_LENGTH && Math.abs(diff) < CONE_HALF_ANGLE;
+    }
+
+    if (inCone || (playerDistance < 26 && lineOfSight(ins.x, ins.y, pcx, pcy))) {
+      ins.mode = "investigate";
+      ins.suspicion = 1.8;
+      ins.searchTimer = 0;
+      ins.angle = Math.atan2(pdy, pdx);
+    } else if (ins.mode === "investigate") {
+      ins.suspicion -= dt;
+      if (ins.suspicion <= 0) {
+        ins.mode = "search";
+        ins.searchTimer = 2.5 + Math.random() * 2.5;
+        ins.searchTarget = randomSearchPoint(ins);
+      } else {
+        ins.angle = Math.atan2(pdy, pdx);
+      }
+    }
+
+    if (ins.mode === "patrol") {
+      const path = ins.cfg.path;
+      const target = path[(ins.node + 1) % path.length];
+      const dx = target.x - ins.x, dy = target.y - ins.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist < 3) {
+        ins.node = (ins.node + 1) % path.length;
+        ins.mode = "scan";
+        ins.searchTimer = 1.2 + Math.random() * 1.8;
+        ins.scanAngle = ins.angle + (Math.random() * 2 - 1) * Math.PI * 0.75;
+      } else {
+        ins.x += (dx / dist) * ins.cfg.speed;
+        ins.y += (dy / dist) * ins.cfg.speed;
+        ins.angle = Math.atan2(dy, dx);
+      }
+    } else if (ins.mode === "scan") {
+      ins.searchTimer -= dt;
+      ins.angle += normalizeAngle(ins.scanAngle - ins.angle) * Math.min(1, dt * 2);
+      ins.angle += Math.sin(ins.step * 2.2) * dt * 0.35;
+      if (ins.searchTimer <= 0) ins.mode = "patrol";
+    } else if (ins.mode === "search") {
+      ins.searchTimer -= dt;
+      const target = ins.searchTarget;
+      if (target) {
+        const dx = target.x - ins.x, dy = target.y - ins.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 8) {
+          ins.searchTarget = null;
+          ins.scanAngle = ins.angle + (Math.random() * 2 - 1) * Math.PI;
+        } else {
+          ins.x += (dx / dist) * ins.cfg.speed * 0.7;
+          ins.y += (dy / dist) * ins.cfg.speed * 0.7;
+          ins.angle = Math.atan2(dy, dx);
+        }
+      } else {
+        ins.angle += normalizeAngle(ins.scanAngle - ins.angle) * Math.min(1, dt * 1.8);
+        ins.angle += Math.sin(ins.step * 1.7) * dt * 0.25;
+      }
+      if (ins.searchTimer <= 0) {
+        ins.mode = "patrol";
+        ins.searchTarget = null;
+      }
+    }
   }
+}
+
+function normalizeAngle(angle) {
+  while (angle > Math.PI) angle -= Math.PI * 2;
+  while (angle < -Math.PI) angle += Math.PI * 2;
+  return angle;
+}
+
+function lineIntersectsRect(x1, y1, x2, y2, r) {
+  const dx = x2 - x1, dy = y2 - y1;
+  let enter = 0, leave = 1;
+  const slabs = [
+    [ -dx, x1 - r.x ],
+    [ dx, r.x + r.w - x1 ],
+    [ -dy, y1 - r.y ],
+    [ dy, r.y + r.h - y1 ],
+  ];
+  for (const [p, q] of slabs) {
+    if (p === 0) {
+      if (q < 0) return false;
+    } else {
+      const t = q / p;
+      if (p < 0) enter = Math.max(enter, t);
+      else leave = Math.min(leave, t);
+      if (enter > leave) return false;
+    }
+  }
+  return true;
+}
+
+function lineOfSight(x1, y1, x2, y2) {
+  return !state.level.def.walls.some(w => lineIntersectsRect(x1, y1, x2, y2, w));
+}
+
+function randomSearchPoint(ins) {
+  for (let i = 0; i < 20; i++) {
+    const point = {
+      x: 40 + Math.random() * (W - 80),
+      y: 40 + Math.random() * (H - 80),
+    };
+    const blocked = state.level.def.walls.some(w =>
+      point.x > w.x - 18 && point.x < w.x + w.w + 18 &&
+      point.y > w.y - 18 && point.y < w.y + w.h + 18);
+    if (!blocked && lineOfSight(ins.x, ins.y, point.x, point.y)) return point;
+  }
+  return ins.cfg.path[Math.floor(Math.random() * ins.cfg.path.length)];
 }
 
 function playerCaught() {
@@ -166,7 +280,9 @@ function playerCaught() {
   for (const ins of state.level.inspectors) {
     const dx = pcx - ins.x, dy = pcy - ins.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 26) return true;
+    if (!lineOfSight(ins.x, ins.y, pcx, pcy)) continue;
+    if (dist < (p.crouching ? 14 : 26)) return true;
+    if (p.crouching) continue;
     if (dist > CONE_LENGTH) continue;
     let diff = Math.atan2(dy, dx) - ins.angle;
     while (diff > Math.PI) diff -= 2 * Math.PI;
@@ -178,6 +294,7 @@ function playerCaught() {
 
 function movePlayer(dt) {
   const p = state.level.player;
+  p.crouching = keys["shift"] || keys["control"] || keys["c"];
   let vx = 0, vy = 0;
   if (keys["arrowleft"] || keys["a"]) vx -= 1;
   if (keys["arrowright"] || keys["d"]) vx += 1;
@@ -185,8 +302,9 @@ function movePlayer(dt) {
   if (keys["arrowdown"] || keys["s"]) vy += 1;
   if (vx || vy) {
     const len = Math.hypot(vx, vy);
-    vx = (vx / len) * PLAYER_SPEED;
-    vy = (vy / len) * PLAYER_SPEED;
+    const speed = p.crouching ? CROUCH_SPEED : PLAYER_SPEED;
+    vx = (vx / len) * speed;
+    vy = (vy / len) * speed;
     p.facing = Math.atan2(vy, vx);
     const next = { x: p.x + vx, y: p.y + vy, w: p.w, h: p.h };
     const blocked = state.level.def.walls.some(w => rectsOverlap(next, w))
@@ -248,6 +366,7 @@ function drawPlayer(p) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(facing + Math.PI / 2);
+  if (p.crouching) ctx.scale(.9, .68);
   ctx.fillStyle = "rgba(0, 0, 0, .28)";
   ctx.beginPath();
   ctx.ellipse(2, 9, 9, 4, 0, 0, Math.PI * 2);
@@ -404,6 +523,12 @@ function drawPlay() {
   ctx.fillStyle = lv.timeLeft < 10 ? "#fa5a5a" : "#e8e8ef";
   ctx.font = "bold 22px monospace";
   ctx.fillText("Vertrek in: " + Math.max(0, lv.timeLeft).toFixed(1) + "s", W - 16, 34);
+  if (lv.player.crouching) {
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#4fd1c5";
+    ctx.font = "bold 13px system-ui";
+    ctx.fillText("BUKKEN", W - 16, 54);
+  }
 
   if (state.message) {
     ctx.textAlign = "center";
@@ -438,7 +563,8 @@ function draw() {
       ["TICKETLOOS", "bold 42px system-ui", "#4fd1c5"],
       ["Drie voertuigen, nul kaartjes.", "16px system-ui", "#e8e8ef"],
       ["Ontwijk de lichtkegels van de conducteurs", "15px system-ui", "#8b8fa3"],
-      ["en haal de groene deur vóór het vertrek.", "15px system-ui", "#8b8fa3"],
+      ["Gebruik SHIFT, CTRL of C om te bukken.", "15px system-ui", "#8b8fa3"],
+      ["Bewakers zoeken willekeurig en kijken om hoeken.", "15px system-ui", "#8b8fa3"],
       ["Druk op SPATIE om te beginnen", "bold 18px system-ui", "#e8e8ef"],
     ]);
   } else if (state.screen === "play") {
