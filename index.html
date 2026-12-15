@@ -5,33 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Ticketloos</title>
 <style>
-  :root { color-scheme: dark; }
+  :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 22px 12px;
     background:
-      radial-gradient(circle at 50% 20%, #252b3b 0, #171a25 42%, #090b10 100%);
-    color: #e8e8ef; font-family: system-ui, sans-serif;
+      radial-gradient(ellipse at 50% 8%, rgba(52, 94, 103, .23), transparent 42%),
+      radial-gradient(circle at 12% 85%, rgba(60, 67, 109, .18), transparent 34%),
+      #090d14;
+    color: #e8e8ef;
   }
-  #wrap { text-align: center; }
-  h1 { font-size: 1.4rem; margin: 0 0 4px; letter-spacing: 2px; }
-  #subtitle { color: #8b8fa3; font-size: .85rem; margin-bottom: 10px; }
+  #wrap { width: min(100%, 840px); text-align: center; }
+  h1 {
+    display: inline-block; font-size: clamp(1.35rem, 4vw, 1.8rem); margin: 0 0 5px;
+    letter-spacing: .22em; font-weight: 850;
+    background: linear-gradient(110deg, #f3f7fa 15%, #7de6d6 58%, #79baff);
+    color: transparent; background-clip: text;
+  }
+  #subtitle { color: #9aa8b8; font-size: .85rem; margin-bottom: 14px; letter-spacing: .02em; }
   canvas {
-    background: #1a1d27; border: 2px solid #3b4259; border-radius: 10px;
+    background: #1a1d27; border: 1px solid rgba(151, 185, 198, .32); border-radius: 14px;
     display: block; margin: 0 auto; touch-action: none;
-    box-shadow: 0 18px 50px rgba(0, 0, 0, .45);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, .58), 0 0 0 5px rgba(83, 135, 146, .07), 0 0 40px rgba(65, 171, 168, .08);
     max-width: calc(100vw - 24px);
     height: auto;
   }
-  #hint { color: #8b8fa3; font-size: .8rem; margin-top: 10px; }
+  #hint { color: #8391a2; font-size: .8rem; margin-top: 12px; line-height: 1.6; }
 </style>
 </head>
 <body>
 <div id="wrap">
   <h1>TICKETLOOS</h1>
-  <div id="subtitle">Bus &rarr; Trein &rarr; Vliegtuig &mdash; kom aan boord zonder kaartje</div>
+  <div id="subtitle">Bus &rarr; Trein &rarr; Vliegtuig &mdash; sluip langs de bewakers</div>
   <canvas id="game" width="800" height="500"></canvas>
-  <div id="hint">Pijltjes / WASD bewegen &mdash; Shift/C bukken &mdash; blijf uit lichtkegels en haal de deur v&oacute;&oacute;r het voertuig vertrekt</div>
+  <div id="hint">Pijltjes / WASD bewegen &mdash; Shift/C bukken &mdash; blijf uit zicht, of houd je bukpauze onder 2 seconden</div>
 </div>
 <script>
 "use strict";
@@ -62,9 +70,9 @@ const levels = [
     ],
     playerStart: { x: 60, y: 440 },
     exit: { x: 700, y: 20, w: 80, h: 60, label: "DEUR" },
-    inspectors: [
+    guards: [
       { path: [{ x: 150, y: 120 }, { x: 150, y: 400 }], speed: 1.4 },
-      { path: [{ x: 640, y: 420 }, { x: 360, y: 420 }], speed: 1.8 },
+      { path: [{ x: 640, y: 420 }, { x: 560, y: 420 }, { x: 560, y: 150 }, { x: 640, y: 150 }], speed: 1.8 },
     ],
   },
   {
@@ -79,7 +87,7 @@ const levels = [
     ],
     playerStart: { x: 60, y: 440 },
     exit: { x: 700, y: 20, w: 80, h: 60, label: "INSTAP" },
-    inspectors: [
+    guards: [
       { path: [{ x: 120, y: 220 }, { x: 680, y: 220 }], speed: 2.0 },
       { path: [{ x: 400, y: 380 }, { x: 400, y: 80 }], speed: 1.6 },
       { path: [{ x: 240, y: 80 }, { x: 560, y: 80 }], speed: 1.7 },
@@ -98,11 +106,11 @@ const levels = [
     ],
     playerStart: { x: 60, y: 440 },
     exit: { x: 700, y: 20, w: 80, h: 60, label: "GATE" },
-    inspectors: [
-      { path: [{ x: 250, y: 100 }, { x: 250, y: 260 }, { x: 60, y: 260 }], speed: 1.9 },
+    guards: [
+      { path: [{ x: 250, y: 100 }, { x: 250, y: 260 }, { x: 60, y: 260 }, { x: 60, y: 230 }, { x: 250, y: 230 }], speed: 1.9 },
       { path: [{ x: 460, y: 60 }, { x: 460, y: 260 }], speed: 2.1 },
-      { path: [{ x: 680, y: 400 }, { x: 400, y: 400 }, { x: 400, y: 160 }], speed: 1.7 },
-      { path: [{ x: 120, y: 80 }, { x: 320, y: 80 }], speed: 2.2 },
+      { path: [{ x: 680, y: 400 }, { x: 400, y: 400 }, { x: 400, y: 230 }, { x: 600, y: 230 }, { x: 600, y: 160 }, { x: 680, y: 160 }], speed: 1.7 },
+      { path: [{ x: 120, y: 80 }, { x: 120, y: 260 }, { x: 300, y: 260 }, { x: 300, y: 80 }, { x: 300, y: 230 }, { x: 120, y: 230 }], speed: 2.2 },
     ],
   },
 ];
@@ -130,7 +138,7 @@ function loadLevel(index) {
     def,
     timeLeft: def.timer,
     player: { x: def.playerStart.x, y: def.playerStart.y, w: 18, h: 18, crouching: false, facing: -Math.PI / 2 },
-    inspectors: def.inspectors.map(cfg => ({
+    guards: def.guards.map(cfg => ({
       cfg,
       node: 0,
       t: 0,
@@ -143,6 +151,7 @@ function loadLevel(index) {
       searchTarget: null,
       scanAngle: 0,
       suspicion: 0,
+      crouchTimer: 0,
     })),
     caught: false,
     won: false,
@@ -150,84 +159,106 @@ function loadLevel(index) {
   state.screen = "play";
 }
 
-function updateInspectors(dt) {
-  for (const ins of state.level.inspectors) {
-    ins.step += dt;
+function updateGuards(dt) {
+  for (const guard of state.level.guards) {
+    guard.step += dt;
     const p = state.level.player;
     const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
-    const pdx = pcx - ins.x, pdy = pcy - ins.y;
+    const pdx = pcx - guard.x, pdy = pcy - guard.y;
     const playerDistance = Math.hypot(pdx, pdy);
-    const playerVisible = lineOfSight(ins.x, ins.y, pcx, pcy)
-      && (p.crouching ? playerDistance < 22 : playerDistance < CONE_LENGTH);
+    const seesPlayer = guardSeesPlayer(guard, pcx, pcy, playerDistance);
 
-    let inCone = false;
-    if (playerVisible && !p.crouching) {
-      let diff = Math.atan2(pdy, pdx) - ins.angle;
-      while (diff > Math.PI) diff -= 2 * Math.PI;
-      while (diff < -Math.PI) diff += 2 * Math.PI;
-      inCone = playerDistance < CONE_LENGTH && Math.abs(diff) < CONE_HALF_ANGLE;
+    if (p.crouching && seesPlayer) {
+      guard.crouchTimer += dt;
+      if (guard.crouchTimer >= 2) state.level.caught = true;
+    } else {
+      guard.crouchTimer = 0;
     }
 
-    if (inCone || (playerDistance < 26 && lineOfSight(ins.x, ins.y, pcx, pcy))) {
-      ins.mode = "investigate";
-      ins.suspicion = 1.8;
-      ins.searchTimer = 0;
-      ins.angle = Math.atan2(pdy, pdx);
-    } else if (ins.mode === "investigate") {
-      ins.suspicion -= dt;
-      if (ins.suspicion <= 0) {
-        ins.mode = "search";
-        ins.searchTimer = 2.5 + Math.random() * 2.5;
-        ins.searchTarget = randomSearchPoint(ins);
+    if (seesPlayer) {
+      guard.mode = "investigate";
+      guard.suspicion = 1.8;
+      guard.searchTimer = 0;
+      guard.angle = Math.atan2(pdy, pdx);
+    } else if (guard.mode === "investigate") {
+      guard.suspicion -= dt;
+      if (guard.suspicion <= 0) {
+        guard.mode = "search";
+        guard.searchTimer = 2.5 + Math.random() * 2.5;
+        guard.searchTarget = randomSearchPoint(guard);
       } else {
-        ins.angle = Math.atan2(pdy, pdx);
+        guard.angle = Math.atan2(pdy, pdx);
       }
     }
 
-    if (ins.mode === "patrol") {
-      const path = ins.cfg.path;
-      const target = path[(ins.node + 1) % path.length];
-      const dx = target.x - ins.x, dy = target.y - ins.y;
+    if (guard.mode === "patrol") {
+      const path = guard.cfg.path;
+      const target = path[(guard.node + 1) % path.length];
+      const dx = target.x - guard.x, dy = target.y - guard.y;
       const dist = Math.hypot(dx, dy);
       if (dist < 3) {
-        ins.node = (ins.node + 1) % path.length;
-        ins.mode = "scan";
-        ins.searchTimer = 1.2 + Math.random() * 1.8;
-        ins.scanAngle = ins.angle + (Math.random() * 2 - 1) * Math.PI * 0.75;
+        guard.node = (guard.node + 1) % path.length;
+        guard.mode = "scan";
+        guard.searchTimer = 1.2 + Math.random() * 1.8;
+        guard.scanAngle = guard.angle + (Math.random() * 2 - 1) * Math.PI * 0.75;
       } else {
-        ins.x += (dx / dist) * ins.cfg.speed;
-        ins.y += (dy / dist) * ins.cfg.speed;
-        ins.angle = Math.atan2(dy, dx);
+        moveGuard(guard, (dx / dist) * guard.cfg.speed, (dy / dist) * guard.cfg.speed);
+        guard.angle = Math.atan2(dy, dx);
       }
-    } else if (ins.mode === "scan") {
-      ins.searchTimer -= dt;
-      ins.angle += normalizeAngle(ins.scanAngle - ins.angle) * Math.min(1, dt * 2);
-      ins.angle += Math.sin(ins.step * 2.2) * dt * 0.35;
-      if (ins.searchTimer <= 0) ins.mode = "patrol";
-    } else if (ins.mode === "search") {
-      ins.searchTimer -= dt;
-      const target = ins.searchTarget;
+    } else if (guard.mode === "scan") {
+      guard.searchTimer -= dt;
+      guard.angle += normalizeAngle(guard.scanAngle - guard.angle) * Math.min(1, dt * 2);
+      guard.angle += Math.sin(guard.step * 2.2) * dt * 0.35;
+      if (guard.searchTimer <= 0) guard.mode = "patrol";
+    } else if (guard.mode === "search") {
+      guard.searchTimer -= dt;
+      const target = guard.searchTarget;
       if (target) {
-        const dx = target.x - ins.x, dy = target.y - ins.y;
+        const dx = target.x - guard.x, dy = target.y - guard.y;
         const dist = Math.hypot(dx, dy);
         if (dist < 8) {
-          ins.searchTarget = null;
-          ins.scanAngle = ins.angle + (Math.random() * 2 - 1) * Math.PI;
+          guard.searchTarget = null;
+          guard.scanAngle = guard.angle + (Math.random() * 2 - 1) * Math.PI;
         } else {
-          ins.x += (dx / dist) * ins.cfg.speed * 0.7;
-          ins.y += (dy / dist) * ins.cfg.speed * 0.7;
-          ins.angle = Math.atan2(dy, dx);
+          moveGuard(guard, (dx / dist) * guard.cfg.speed * 0.7, (dy / dist) * guard.cfg.speed * 0.7);
+          guard.angle = Math.atan2(dy, dx);
         }
       } else {
-        ins.angle += normalizeAngle(ins.scanAngle - ins.angle) * Math.min(1, dt * 1.8);
-        ins.angle += Math.sin(ins.step * 1.7) * dt * 0.25;
+        guard.angle += normalizeAngle(guard.scanAngle - guard.angle) * Math.min(1, dt * 1.8);
+        guard.angle += Math.sin(guard.step * 1.7) * dt * 0.25;
       }
-      if (ins.searchTimer <= 0) {
-        ins.mode = "patrol";
-        ins.searchTarget = null;
+      if (guard.searchTimer <= 0) {
+        guard.mode = "patrol";
+        guard.searchTarget = null;
       }
     }
   }
+}
+
+function guardSeesPlayer(guard, x, y, distance) {
+  if (!lineOfSight(guard.x, guard.y, x, y)) return false;
+  if (distance < 22) return true;
+  if (distance >= CONE_LENGTH) return false;
+  const diff = normalizeAngle(Math.atan2(y - guard.y, x - guard.x) - guard.angle);
+  return Math.abs(diff) < CONE_HALF_ANGLE;
+}
+
+function guardCanOccupy(x, y) {
+  const body = { x: x - 9, y: y - 9, w: 18, h: 18 };
+  return x >= 9 && y >= 9 && x <= W - 9 && y <= H - 9
+    && !state.level.def.walls.some(w => rectsOverlap(body, w));
+}
+
+function moveGuard(guard, dx, dy) {
+  const x = guard.x + dx;
+  const y = guard.y + dy;
+  if (guardCanOccupy(x, y)) {
+    guard.x = x;
+    guard.y = y;
+    return;
+  }
+  if (guardCanOccupy(x, guard.y)) guard.x = x;
+  if (guardCanOccupy(guard.x, y)) guard.y = y;
 }
 
 function normalizeAngle(angle) {
@@ -262,7 +293,7 @@ function lineOfSight(x1, y1, x2, y2) {
   return !state.level.def.walls.some(w => lineIntersectsRect(x1, y1, x2, y2, w));
 }
 
-function randomSearchPoint(ins) {
+function randomSearchPoint(guard) {
   for (let i = 0; i < 20; i++) {
     const point = {
       x: 40 + Math.random() * (W - 80),
@@ -271,24 +302,22 @@ function randomSearchPoint(ins) {
     const blocked = state.level.def.walls.some(w =>
       point.x > w.x - 18 && point.x < w.x + w.w + 18 &&
       point.y > w.y - 18 && point.y < w.y + w.h + 18);
-    if (!blocked && lineOfSight(ins.x, ins.y, point.x, point.y)) return point;
+    if (!blocked && lineOfSight(guard.x, guard.y, point.x, point.y)) return point;
   }
-  return ins.cfg.path[Math.floor(Math.random() * ins.cfg.path.length)];
+  return guard.cfg.path[Math.floor(Math.random() * guard.cfg.path.length)];
 }
 
 function playerCaught() {
   const p = state.level.player;
   const pcx = p.x + p.w / 2, pcy = p.y + p.h / 2;
-  for (const ins of state.level.inspectors) {
-    const dx = pcx - ins.x, dy = pcy - ins.y;
+  for (const guard of state.level.guards) {
+    const dx = pcx - guard.x, dy = pcy - guard.y;
     const dist = Math.hypot(dx, dy);
-    if (!lineOfSight(ins.x, ins.y, pcx, pcy)) continue;
-    if (dist < (p.crouching ? 14 : 26)) return true;
+    if (!lineOfSight(guard.x, guard.y, pcx, pcy)) continue;
     if (p.crouching) continue;
+    if (dist < 26) return true;
     if (dist > CONE_LENGTH) continue;
-    let diff = Math.atan2(dy, dx) - ins.angle;
-    while (diff > Math.PI) diff -= 2 * Math.PI;
-    while (diff < -Math.PI) diff += 2 * Math.PI;
+    const diff = normalizeAngle(Math.atan2(dy, dx) - guard.angle);
     if (Math.abs(diff) < CONE_HALF_ANGLE) return true;
   }
   return false;
@@ -325,7 +354,7 @@ function updatePlay(dt) {
   const lv = state.level;
   lv.timeLeft -= dt;
   movePlayer(dt);
-  updateInspectors(dt);
+  updateGuards(dt);
 
   if (rectsOverlap(lv.player, lv.def.exit)) {
     state.screen = "boarded";
@@ -335,8 +364,8 @@ function updatePlay(dt) {
     loseLife("Het voertuig is vertrokken zonder jou.");
     return;
   }
-  if (playerCaught()) {
-    loseLife("Gezien! De conducteur weet je naam, adres en schoenmaat.");
+  if (lv.caught || playerCaught()) {
+    loseLife(lv.caught ? "De bewaker zag je te lang bukken!" : "Gezien! De bewaker weet je naam, adres en schoenmaat.");
   }
 }
 
@@ -362,6 +391,109 @@ function frame(ts) {
   requestAnimationFrame(frame);
 }
 
+function drawGuardVision(guard) {
+  ctx.save();
+  ctx.translate(guard.x, guard.y);
+
+  const alert = guard.mode === "investigate" || guard.mode === "search";
+  const coneGradient = ctx.createRadialGradient(0, 0, 8, 0, 0, CONE_LENGTH);
+  if (alert) {
+    coneGradient.addColorStop(0, "rgba(255, 91, 91, .42)");
+    coneGradient.addColorStop(.55, "rgba(235, 70, 70, .19)");
+    coneGradient.addColorStop(1, "rgba(235, 70, 70, 0)");
+  } else {
+    coneGradient.addColorStop(0, "rgba(255, 224, 142, .32)");
+    coneGradient.addColorStop(.55, "rgba(255, 190, 70, .14)");
+    coneGradient.addColorStop(1, "rgba(255, 190, 70, 0)");
+  }
+  ctx.fillStyle = coneGradient;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.arc(0, 0, CONE_LENGTH, guard.angle - CONE_HALF_ANGLE, guard.angle + CONE_HALF_ANGLE);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGuard(guard) {
+  const bob = Math.sin(guard.step * 8) * 1.5;
+  ctx.save();
+  ctx.translate(guard.x, guard.y + bob);
+  ctx.rotate(guard.angle + Math.PI / 2);
+
+  ctx.fillStyle = "rgba(0, 0, 0, .32)";
+  ctx.beginPath();
+  ctx.ellipse(2, 12, 12, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "#111c2c";
+  ctx.fillRect(-7, 3, 5, 10);
+  ctx.fillRect(2, 3, 5, 10);
+  ctx.fillStyle = "#8798a9";
+  ctx.fillRect(-8, 11, 7, 3);
+  ctx.fillRect(1, 11, 7, 3);
+  const uniform = ctx.createLinearGradient(-9, 0, 9, 0);
+  uniform.addColorStop(0, "#21364d");
+  uniform.addColorStop(.5, "#385775");
+  uniform.addColorStop(1, "#1c3046");
+  ctx.fillStyle = uniform;
+  ctx.beginPath();
+  ctx.moveTo(-9, 8);
+  ctx.lineTo(-10, -3);
+  ctx.lineTo(-6, -7);
+  ctx.lineTo(6, -7);
+  ctx.lineTo(10, -3);
+  ctx.lineTo(9, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = "rgba(197, 222, 243, .42)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = "#c5a24f";
+  ctx.fillRect(-8, -4, 3, 3);
+  ctx.fillRect(5, -4, 3, 3);
+  ctx.fillStyle = "#d9e3eb";
+  ctx.fillRect(-2, -4, 4, 8);
+  ctx.fillStyle = "#31485e";
+  ctx.fillRect(-7, 5, 14, 2);
+
+  ctx.fillStyle = "#d4a47f";
+  ctx.beginPath();
+  ctx.arc(0, -10, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#202d3b";
+  ctx.beginPath();
+  ctx.arc(0, -12, 7, Math.PI, 0);
+  ctx.lineTo(7, -11);
+  ctx.lineTo(-7, -11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#d8b456";
+  ctx.fillRect(-7, -12, 14, 2);
+  ctx.fillStyle = "#e7edf3";
+  ctx.beginPath();
+  ctx.arc(0, -14, 1.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#273748";
+  ctx.fillRect(-2, -9, 1.5, 1.5);
+  ctx.fillRect(2, -9, 1.5, 1.5);
+
+  ctx.strokeStyle = "#172534";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(8, 1);
+  ctx.lineTo(12, 2);
+  ctx.stroke();
+  ctx.fillStyle = "#ffe08a";
+  ctx.shadowColor = "rgba(255, 211, 107, .8)";
+  ctx.shadowBlur = 8;
+  ctx.beginPath();
+  ctx.arc(12, 2, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+}
+
 function drawPlayer(p) {
   const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
   const facing = p.facing || -Math.PI / 2;
@@ -369,78 +501,44 @@ function drawPlayer(p) {
   ctx.translate(cx, cy);
   ctx.rotate(facing + Math.PI / 2);
   if (p.crouching) ctx.scale(.9, .68);
-  ctx.fillStyle = "rgba(0, 0, 0, .28)";
+  ctx.fillStyle = "rgba(0, 0, 0, .34)";
   ctx.beginPath();
-  ctx.ellipse(2, 9, 9, 4, 0, 0, Math.PI * 2);
+  ctx.ellipse(2, 10, 10, 4, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#26303b";
+  ctx.fillStyle = "#1c2732";
   ctx.fillRect(-7, 2, 5, 11);
   ctx.fillRect(3, 2, 5, 11);
-  ctx.fillStyle = "#d4a36f";
-  ctx.beginPath();
-  ctx.arc(0, -8, 6, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = "#263f3c";
+  ctx.fillStyle = "#a9bac5";
+  ctx.fillRect(-8, 11, 7, 3);
+  ctx.fillRect(2, 11, 7, 3);
+  ctx.fillStyle = "#204c48";
   ctx.beginPath();
   ctx.moveTo(-8, 1);
-  ctx.lineTo(-6, -2);
-  ctx.lineTo(6, -2);
+  ctx.lineTo(-6, -3);
+  ctx.lineTo(6, -3);
   ctx.lineTo(8, 8);
   ctx.lineTo(-8, 8);
   ctx.closePath();
   ctx.fill();
+  ctx.strokeStyle = "rgba(137, 245, 220, .62)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.fillStyle = "#4fd1c5";
   ctx.fillRect(-5, 0, 10, 3);
-  ctx.restore();
-}
-
-function drawInspector(ins) {
-  const bob = Math.sin(ins.step * 8) * 2;
-  ctx.save();
-  ctx.translate(ins.x, ins.y + bob);
-
-  const coneGradient = ctx.createRadialGradient(0, 0, 8, 0, 0, CONE_LENGTH);
-  if (ins.mode === "investigate" || ins.mode === "search") {
-    coneGradient.addColorStop(0, "rgba(255, 105, 105, .48)");
-    coneGradient.addColorStop(.55, "rgba(235, 70, 70, .24)");
-    coneGradient.addColorStop(1, "rgba(235, 70, 70, 0)");
-  } else {
-    coneGradient.addColorStop(0, "rgba(255, 215, 120, .38)");
-    coneGradient.addColorStop(.55, "rgba(255, 190, 70, .18)");
-    coneGradient.addColorStop(1, "rgba(255, 190, 70, 0)");
-  }
-  ctx.fillStyle = coneGradient;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.arc(0, 0, CONE_LENGTH, ins.angle - CONE_HALF_ANGLE, ins.angle + CONE_HALF_ANGLE);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.rotate(ins.angle + Math.PI / 2);
-  ctx.fillStyle = "rgba(0, 0, 0, .25)";
-  ctx.beginPath();
-  ctx.ellipse(3, 11, 10, 4, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#1f3447";
-  ctx.beginPath();
-  ctx.moveTo(-9, 8);
-  ctx.lineTo(-7, -5);
-  ctx.lineTo(7, -5);
-  ctx.lineTo(9, 8);
-  ctx.closePath();
-  ctx.fill();
   ctx.fillStyle = "#d5aa82";
   ctx.beginPath();
-  ctx.arc(0, -9, 6, 0, Math.PI * 2);
+  ctx.arc(0, -9, 5.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#17202b";
-  ctx.fillRect(-7, -15, 14, 4);
-  ctx.fillStyle = "#cbd5e1";
-  ctx.fillRect(-2, -3, 4, 7);
-  ctx.fillStyle = "#f1c75b";
+  ctx.fillStyle = "#202c38";
   ctx.beginPath();
-  ctx.arc(7, 1, 3, 0, Math.PI * 2);
+  ctx.arc(0, -11, 6, Math.PI, 0);
+  ctx.lineTo(6, -10);
+  ctx.lineTo(-6, -10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "#92e8d8";
+  ctx.beginPath();
+  ctx.arc(0, -9, 1.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -538,10 +636,19 @@ function drawAmbientDetails() {
 function drawWalls(walls) {
   for (const w of walls) {
     ctx.save();
-    ctx.fillStyle = "rgba(27, 34, 42, .32)";
-    ctx.fillRect(w.x + 5, w.y + 6, w.w, w.h);
-    ctx.fillStyle = indexColor(w);
+    ctx.shadowColor = "rgba(0, 0, 0, .38)";
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetX = 4;
+    ctx.shadowOffsetY = 6;
+    const material = ctx.createLinearGradient(w.x, w.y, w.x + w.w, w.y + w.h);
+    material.addColorStop(0, indexColor(w));
+    material.addColorStop(1, "#303d4a");
+    ctx.fillStyle = material;
     ctx.fillRect(w.x, w.y, w.w, w.h);
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
     ctx.fillStyle = "rgba(255, 255, 255, .22)";
     ctx.fillRect(w.x, w.y, w.w, Math.min(w.h, 5));
     ctx.fillStyle = "rgba(10, 18, 24, .22)";
@@ -550,11 +657,21 @@ function drawWalls(walls) {
     ctx.strokeStyle = "rgba(235, 243, 246, .12)";
     ctx.lineWidth = 1;
     ctx.strokeRect(w.x + 3.5, w.y + 3.5, w.w - 7, w.h - 7);
-    ctx.fillStyle = "rgba(230, 238, 242, .12)";
+    ctx.fillStyle = "rgba(230, 238, 242, .16)";
     if (w.w > w.h) {
-      for (let x = w.x + 10; x < w.x + w.w; x += 22) ctx.fillRect(x, w.y + 8, 3, w.h - 16);
+      for (let x = w.x + 10; x < w.x + w.w; x += 22) {
+        ctx.fillRect(x, w.y + 8, 2, Math.max(0, w.h - 16));
+        ctx.fillStyle = "rgba(8, 15, 23, .16)";
+        ctx.fillRect(x + 3, w.y + 8, 1, Math.max(0, w.h - 16));
+        ctx.fillStyle = "rgba(230, 238, 242, .16)";
+      }
     } else {
-      for (let y = w.y + 10; y < w.y + w.h; y += 22) ctx.fillRect(w.x + 8, y, w.w - 16, 3);
+      for (let y = w.y + 10; y < w.y + w.h; y += 22) {
+        ctx.fillRect(w.x + 8, y, Math.max(0, w.w - 16), 2);
+        ctx.fillStyle = "rgba(8, 15, 23, .16)";
+        ctx.fillRect(w.x + 8, y + 3, Math.max(0, w.w - 16), 1);
+        ctx.fillStyle = "rgba(230, 238, 242, .16)";
+      }
     }
     ctx.restore();
   }
@@ -566,46 +683,69 @@ function indexColor(w) {
 
 function drawExit(exit, timeLeft) {
   const urgent = timeLeft < 10;
-  const pulse = urgent && Math.floor(timeLeft * 4) % 2;
-  ctx.fillStyle = "rgba(0, 0, 0, .25)";
-  ctx.fillRect(exit.x + 5, exit.y + 5, exit.w, exit.h);
-  ctx.fillStyle = pulse ? "#d5a942" : "#55b5a2";
+  const pulse = urgent ? .65 + Math.sin(performance.now() / 120) * .2 : .35;
+  ctx.save();
+  ctx.shadowColor = urgent ? "rgba(255, 190, 80, .48)" : "rgba(85, 220, 191, .45)";
+  ctx.shadowBlur = urgent ? 18 : 14;
+  ctx.fillStyle = urgent ? `rgba(213, 169, 66, ${pulse})` : `rgba(62, 188, 160, ${pulse})`;
   ctx.fillRect(exit.x, exit.y, exit.w, exit.h);
-  ctx.fillStyle = "#15302d";
-  ctx.fillRect(exit.x + 8, exit.y + 8, exit.w - 16, exit.h - 16);
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#10232b";
+  ctx.fillRect(exit.x + 5, exit.y + 5, exit.w - 10, exit.h - 10);
+  ctx.strokeStyle = urgent ? "#efc46e" : "#72e0c3";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(exit.x + 7.5, exit.y + 7.5, exit.w - 15, exit.h - 15);
   ctx.fillStyle = "#edf8f5";
   ctx.font = "bold 13px system-ui";
   ctx.textAlign = "center";
   ctx.fillText(exit.label, exit.x + exit.w / 2, exit.y + exit.h / 2 + 5);
-  ctx.fillStyle = "#d9a441";
+  ctx.fillStyle = urgent ? "#ffcf74" : "#71e5c4";
   ctx.beginPath();
   ctx.arc(exit.x + exit.w - 18, exit.y + exit.h / 2, 3, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
 }
 
 function drawPlay() {
   const lv = state.level;
   drawEnvironment(state.levelIndex);
+  for (const guard of lv.guards) drawGuardVision(guard);
   drawWalls(lv.def.walls);
   drawExit(lv.def.exit, lv.timeLeft);
-  for (const ins of lv.inspectors) drawInspector(ins);
+  for (const guard of lv.guards) drawGuard(guard);
   drawPlayer(lv.player);
 
+  ctx.fillStyle = "rgba(8, 14, 21, .78)";
+  ctx.fillRect(10, 8, 620, 54);
+  ctx.strokeStyle = "rgba(147, 184, 197, .2)";
+  ctx.strokeRect(10.5, 8.5, 619, 53);
+  ctx.fillStyle = "#4fd1c5";
+  ctx.fillRect(10, 8, 3, 54);
   ctx.fillStyle = "#e8e8ef";
   ctx.font = "bold 16px system-ui";
   ctx.textAlign = "left";
-  ctx.fillText(lv.def.name, 16, 28);
-  ctx.font = "14px system-ui";
-  ctx.fillText("Levens: " + "❤".repeat(state.lives), 16, 52);
+  ctx.fillText(lv.def.name, 24, 30);
+  ctx.font = "12px system-ui";
+  ctx.fillStyle = "#9caebe";
+  ctx.fillText("LEVENS", 24, 49);
+  ctx.fillStyle = "#ff8585";
+  ctx.font = "15px system-ui";
+  ctx.fillText("♥".repeat(state.lives), 79, 50);
   ctx.textAlign = "right";
   ctx.fillStyle = lv.timeLeft < 10 ? "#fa5a5a" : "#e8e8ef";
-  ctx.font = "bold 22px monospace";
-  ctx.fillText("Vertrek in: " + Math.max(0, lv.timeLeft).toFixed(1) + "s", W - 16, 34);
+  ctx.font = "bold 19px ui-monospace, monospace";
+  ctx.fillText(Math.max(0, lv.timeLeft).toFixed(1) + "s", 620, 34);
+  ctx.fillStyle = "rgba(201, 220, 227, .18)";
+  ctx.fillRect(475, 45, 145, 4);
+  ctx.fillStyle = lv.timeLeft < 10 ? "#fa5a5a" : "#4fd1c5";
+  ctx.fillRect(475, 45, 145 * Math.max(0, lv.timeLeft / lv.def.timer), 4);
   if (lv.player.crouching) {
     ctx.textAlign = "right";
-    ctx.fillStyle = "#4fd1c5";
-    ctx.font = "bold 13px system-ui";
-    ctx.fillText("BUKKEN", W - 16, 54);
+    const seenTime = Math.max(0, ...lv.guards.map(guard => guard.crouchTimer));
+    const danger = seenTime > 0;
+    ctx.fillStyle = danger ? "#ff8585" : "#4fd1c5";
+    ctx.font = "bold 11px system-ui";
+    ctx.fillText(danger ? `GEZIEN ${seenTime.toFixed(1)} / 2.0s` : "BUKKEN · ONGEZIEN", 620, 57);
   }
 
   if (state.message) {
@@ -623,8 +763,20 @@ function drawPlay() {
 }
 
 function centerPanel(lines) {
-  ctx.fillStyle = "rgba(15, 17, 23, 0.88)";
+  const backdrop = ctx.createLinearGradient(0, 0, 0, H);
+  backdrop.addColorStop(0, "rgba(8, 16, 25, .75)");
+  backdrop.addColorStop(1, "rgba(8, 11, 19, .94)");
+  ctx.fillStyle = backdrop;
   ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(13, 23, 34, .82)";
+  ctx.fillRect(88, 98, W - 176, 304);
+  ctx.strokeStyle = "rgba(116, 218, 204, .35)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(88.5, 98.5, W - 177, 303);
+  ctx.fillStyle = "#4fd1c5";
+  ctx.fillRect(89, 99, W - 178, 3);
+  ctx.fillStyle = "rgba(119, 190, 200, .12)";
+  for (let x = 106; x < W - 106; x += 24) ctx.fillRect(x, 112, 1, 278);
   ctx.textAlign = "center";
   let y = H / 2 - (lines.length - 1) * 22;
   for (const [text, font, color] of lines) {
@@ -640,9 +792,9 @@ function draw() {
     centerPanel([
       ["TICKETLOOS", "bold 42px system-ui", "#4fd1c5"],
       ["Drie voertuigen, nul kaartjes.", "16px system-ui", "#e8e8ef"],
-      ["Ontwijk de lichtkegels van de conducteurs", "15px system-ui", "#8b8fa3"],
-      ["Gebruik SHIFT, CTRL of C om te bukken.", "15px system-ui", "#8b8fa3"],
-      ["Bewakers zoeken willekeurig en kijken om hoeken.", "15px system-ui", "#8b8fa3"],
+      ["Bewakers patrouilleren en kunnen niet door muren.", "15px system-ui", "#8b9aaa"],
+      ["Bukken in zicht is veilig — maar hooguit 2 seconden.", "15px system-ui", "#8b9aaa"],
+      ["Gebruik SHIFT, CTRL of C om te bukken.", "15px system-ui", "#8b9aaa"],
       ["Druk op SPATIE om te beginnen", "bold 18px system-ui", "#e8e8ef"],
     ]);
   } else if (state.screen === "play") {
